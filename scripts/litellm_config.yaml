@@ -1,0 +1,64 @@
+# LiteLLM on the runner: every model name Claude Code may ask for goes to NVIDIA's Super VL.
+# Started by scripts/litellm_start.sh. The NVIDIA key comes from the NVIDIA_NIM_API_KEY env var.
+model_list:
+  - model_name: super-vl
+    litellm_params:
+      model: nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b
+      api_base: https://integrate.api.nvidia.com/v1
+  - model_name: sonnet
+    litellm_params:
+      model: nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b
+      api_base: https://integrate.api.nvidia.com/v1
+  - model_name: haiku
+    litellm_params:
+      model: nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b
+      api_base: https://integrate.api.nvidia.com/v1
+  - model_name: opus
+    litellm_params:
+      model: nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b
+      api_base: https://integrate.api.nvidia.com/v1
+  - model_name: default
+    litellm_params:
+      model: nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b
+      api_base: https://integrate.api.nvidia.com/v1
+  - model_name: claude-sonnet-4-5
+    litellm_params:
+      model: nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b
+      api_base: https://integrate.api.nvidia.com/v1
+  - model_name: claude-haiku-4-5
+    litellm_params:
+      model: nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b
+      api_base: https://integrate.api.nvidia.com/v1
+  - model_name: claude-opus-4-5
+    litellm_params:
+      model: nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b
+      api_base: https://integrate.api.nvidia.com/v1
+  - model_name: claude-sonnet-4-6
+    litellm_params:
+      model: nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b
+      api_base: https://integrate.api.nvidia.com/v1
+  - model_name: claude-opus-4-6
+    litellm_params:
+      model: nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b
+      api_base: https://integrate.api.nvidia.com/v1
+  - model_name: claude-opus-4-7
+    litellm_params:
+      model: nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b
+      api_base: https://integrate.api.nvidia.com/v1
+  - model_name: claude-3-5-haiku-latest
+    litellm_params:
+      model: nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b
+      api_base: https://integrate.api.nvidia.com/v1
+  # anything else Claude Code might ask for (wildcard)
+  - model_name: "claude-*"
+    litellm_params:
+      model: nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b
+      api_base: https://integrate.api.nvidia.com/v1
+
+litellm_settings:
+  drop_params: true   # Claude Code sends options NVIDIA does not know
+  set_verbose: false
+
+general_settings:
+  # the proxy only listens on 127.0.0.1 of a throw-away runner, so no master key is needed
+  dangerously_permit_weak_or_unset_master_key: true

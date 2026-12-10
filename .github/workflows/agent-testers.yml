@@ -18,8 +18,8 @@ on:
         description: Web personas from personas.json, a phone's browser on web_url (comma-separated, all = every web persona, none = skip the web)
         default: "none"
       web_url:
-        description: "Address of the site or web app for the web personas (https://...)"
-        default: ""
+        description: "Address of the site or web app for the web personas (https://...). CrewCom: staging only"
+        default: "https://staging.crewcom.app/office/"
       app_dir:
         description: App folder (where package.json is)
         default: demo-app
@@ -52,16 +52,16 @@ on:
         default: ""
       brief:
         description: Agent brief file
-        default: AGENT_BRIEF.md
+        default: briefs/crewcom.md
       bug_report:
         description: "Bug to reproduce instead of exploring: an issue (owner/repo#123 or its URL) or the steps as text. Agents follow it: read it first"
         default: ""
       model:
-        description: "Model: sonnet, opus, haiku (cheapest) or a full Claude id. With llm_base_url, the provider's model name"
-        default: sonnet
+        description: "Model: sonnet, opus, haiku (cheapest) or a full Claude id. With llm_base_url, the provider's model name (CrewCom: super-vl, see scripts/litellm_config.yaml)"
+        default: super-vl
       llm_base_url:
-        description: "Optional: any Anthropic-compatible API instead of Claude (OpenRouter, DeepSeek, Kimi, GLM...), key in the LLM_API_KEY secret. Quality depends on how well the model reads screenshots and reasons: docs/cheaper-models.md"
-        default: ""
+        description: "CrewCom: LiteLLM proxy started on the runner (scripts/litellm_start.sh) that forwards to NVIDIA Super VL. The NVIDIA key is the LLM_API_KEY secret. Any other Anthropic-compatible API also works."
+        default: "http://localhost:4000"
       block_hosts:
         description: Hosts the app must not reach during tests (analytics, ads), space-separated
         default: "app.posthog.com eu.i.posthog.com us.i.posthog.com graph.facebook.com api.mixpanel.com api2.amplitude.com"
@@ -123,6 +123,8 @@ jobs:
           { PERSONAS="$A" PLATFORM=android python3 scripts/matrix.py
             PERSONAS="$I" PLATFORM=ios python3 scripts/matrix.py
             PERSONAS="$W" PLATFORM=web python3 scripts/matrix.py; } >> "$GITHUB_OUTPUT"
+          # CrewCom safety guard: never test anything but the staging site
+          case "$U" in https://staging.crewcom.app|https://staging.crewcom.app/*) ;; "") ;; *) echo "::error::web_url must be https://staging.crewcom.app (staging only)"; exit 1 ;; esac
           case "$(printf '%s' "$W" | tr -d ' ,')" in ""|none) ;; *) case "$U" in https://*|http://*) ;; *) echo "::error::web_personas needs web_url (https://...)"; exit 1 ;; esac ;; esac
 
   build-android:
@@ -322,6 +324,18 @@ jobs:
           sudo iptables -I OUTPUT -m owner --gid-owner noinet ! -o lo -j REJECT
           sudo ip6tables -I OUTPUT -m owner --gid-owner noinet ! -o lo -j REJECT
 
+      # CrewCom: Claude Code -> LiteLLM on this runner -> NVIDIA Super VL
+      - name: LiteLLM proxy (NVIDIA Super VL)
+        if: startsWith(inputs.llm_base_url, 'http://localhost')
+        env: { NVIDIA_NIM_API_KEY: "${{ secrets.LLM_API_KEY }}" }
+        run: bash scripts/litellm_start.sh
+
+      # CrewCom: test logins for the staging API, from a secret (never committed). The agent reads this file.
+      - name: Staging test logins
+        env: { TEST_LOGINS: "${{ secrets.TEST_LOGINS }}" }
+        run: |
+          [ -n "$TEST_LOGINS" ] && printf '%s\n' "$TEST_LOGINS" > test-logins.txt || echo "TEST_LOGINS secret not set"
+
       - name: Emulator + agent
         uses: reactivecircus/android-emulator-runner@v2
         env:
@@ -340,7 +354,7 @@ jobs:
           BRIEF: ${{ inputs.bug_report != '' && inputs.brief == 'AGENT_BRIEF.md' && 'briefs/reproduce.md' || inputs.brief }}
           MODEL: ${{ inputs.model }}
           LLM_BASE_URL: ${{ inputs.llm_base_url }}
-          LLM_API_KEY: ${{ (inputs.replay_traces == '' || inputs.repair != '') && secrets.LLM_API_KEY || '' }}
+          LLM_API_KEY: ${{ startsWith(inputs.llm_base_url, 'http://localhost') && 'local-proxy' || (inputs.replay_traces == '' || inputs.repair != '') && secrets.LLM_API_KEY || '' }}
           BLOCK_HOSTS: ${{ inputs.block_hosts }}
           RECORD_VIDEO: ${{ inputs.record_video }}
           REPLAY_PATH: ${{ inputs.replay_path }}
@@ -507,6 +521,18 @@ jobs:
           python3 -m playwright install --with-deps webkit chromium > /dev/null
           npm install -g --silent @anthropic-ai/claude-code
 
+      # CrewCom: Claude Code -> LiteLLM on this runner -> NVIDIA Super VL
+      - name: LiteLLM proxy (NVIDIA Super VL)
+        if: startsWith(inputs.llm_base_url, 'http://localhost')
+        env: { NVIDIA_NIM_API_KEY: "${{ secrets.LLM_API_KEY }}" }
+        run: bash scripts/litellm_start.sh
+
+      # CrewCom: test logins for the staging site, from a secret (never committed). The agent reads this file.
+      - name: Staging test logins
+        env: { TEST_LOGINS: "${{ secrets.TEST_LOGINS }}" }
+        run: |
+          [ -n "$TEST_LOGINS" ] && printf '%s\n' "$TEST_LOGINS" > test-logins.txt || echo "TEST_LOGINS secret not set"
+
       # The browser also blocks these hosts itself (scripts/web/browser.py), but its routes miss the
       # target of a redirect: /etc/hosts and the firewall close that gap, like on the other runners.
       - name: Block analytics and ad hosts
@@ -543,7 +569,7 @@ jobs:
           BRIEF: ${{ inputs.bug_report != '' && inputs.brief == 'AGENT_BRIEF.md' && 'briefs/reproduce.md' || inputs.brief }}
           MODEL: ${{ inputs.model }}
           LLM_BASE_URL: ${{ inputs.llm_base_url }}
-          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_API_KEY: ${{ startsWith(inputs.llm_base_url, 'http://localhost') && 'local-proxy' || secrets.LLM_API_KEY }}
           BLOCK_HOSTS: ${{ inputs.block_hosts }}
           RECORD_VIDEO: ${{ inputs.record_video }}
         run: bash scripts/web/run_agent.sh
