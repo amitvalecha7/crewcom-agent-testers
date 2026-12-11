@@ -130,3 +130,12 @@ In `report.md`, group issues by screen. For each issue give: title, severity
 (blocker/major/minor/cosmetic), area (Broken link / Dead button / E2E flow / Layout / Data /
 Feedback), screenshot numbers, steps, actual, expected. At the end list every screen you visited
 and every screen you could NOT reach (and why). `findings.json` as before, one entry per issue.
+
+## Propose user stories (always)
+Whenever you find a missing flow, a broken or dead action, or a usability gap, propose the fix as a
+user story with acceptance criteria, right under that issue in `report.md`:
+- **User story:** As a <role, e.g. office supervisor / field engineer>, I want <capability>, so that <outcome>.
+- **Acceptance criteria:** 2-5 short, testable checks (Given/When/Then or plain bullets).
+Also add `"user_story"` and `"acceptance_criteria"` (list of strings) to that issue in `findings.json`.
+If a step fails with a network error or "timed out", check whether other screens/requests also fail
+(retry once after 30 s) and say clearly if it looks like the device/network rather than the app.
