@@ -57,7 +57,13 @@ model_list:
 
 litellm_settings:
   drop_params: true   # Claude Code sends options NVIDIA does not know
+  num_retries: 6      # NVIDIA sometimes answers 503 (e.g. safety screening unavailable): retry, do not stop the run
+  request_timeout: 300
   set_verbose: false
+
+router_settings:
+  num_retries: 6
+  retry_after: 15
 
 general_settings:
   # the proxy only listens on 127.0.0.1 of a throw-away runner, so no master key is needed
