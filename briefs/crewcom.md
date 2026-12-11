@@ -79,3 +79,54 @@ Write both files with the Write tool (writing through the shell is blocked).
   data (delete, approve, pay, export), do not do it: describe it instead.
 - Keep it short: about 25 actions, then write the report.
 - In the report, explain each problem in plain English first (what a user sees), then the steps.
+
+---
+
+# 360 end-to-end sweep (11 Dec 2026) - these rules win over the budget lines above
+
+This run is a FULL 360 sweep, not a goal-only walk. Visit every screen, not just your goal.
+- Budget: about 90 actions (not 25/30). Plan your route first, then go screen by screen.
+- Take a screenshot after every action, numbered in order. For EVERY finding, name the exact
+  screenshot number(s) that show it. A finding with no screenshot proof will be dropped.
+- For every screen check: does it load (no blank page, spinner forever, 404, "error", raw JSON or
+  raw IDs)? Does every button, link, tab, filter, chip and menu item do something visible? Is there
+  a clear empty state and a clear error message? Is any text, form or table cut off at this size,
+  and can the page scroll? Do numbers agree across screens (Board vs Attendance vs Today vs History)?
+- A button that does nothing, gives no message, or leads to a 404/blank page is a finding
+  ("dead button" / "broken link"). Note the address bar URL on web.
+- Web only: `screen.py` prints console errors and failed requests since the last screenshot. Copy
+  every console error and every failed request (status code + path, never tokens) into the report
+  under a heading "Console and network errors", with the screenshot number.
+- Still non-destructive: you may open forms and modals and check validation by submitting them
+  EMPTY, but never submit a filled form that creates, edits, approves, deletes, pays or exports
+  real records. Exception: the field engineer may check in and check out once.
+- Never follow links to production (crewcom.app, www.crewcom.app, api.crewcom.app): report them.
+
+## Web (raj, supervisor, Desktop Chrome 1280x720)
+Sign in with the staging supervisor login. Then open EVERY item in the top navigation, one by one,
+and on each one try every tab, sub-view, filter, date picker, button, link and modal/drawer:
+Today (supervisor exceptions home), Jobs, Chats, Thread, History, Me, Desk, Board, Attendance
+(including Load day, date change, Manual entry form - open it, submit empty only), Schedule,
+Customers, Leave, Hours, Sites, Roster, Stock, Fleet, Market, and Settings if it is shown.
+Also check: the avatar / account menu, the mobile menu toggle if shown, browser back/forward and
+reload on a section (does the hash route keep you on the same screen and signed in?), the
+stand-alone pages https://staging.crewcom.app/board/ , /desk/ , /thread/ , /sites/ , /roster/ ,
+/schedule/ , /customers/ (do they load, keep you signed in, or bounce you?), sign out, and sign in
+again with a wrong PIN once (expect a clear error; do not retry more than once).
+E2E flows to judge: who is on site now (Board vs Attendance vs Desk agree?), a job from list to
+detail to its thread, a site from list to its jobs/people, roster vs attendance for today.
+
+## Android (ravik, field engineer, Pixel 7)
+Sign in with the staging engineer login. Then cover EVERY bottom tab and everything inside it:
+Today (check-in card, GPS line, chips, timer, check-in then check-out once), Jobs (list, open each
+job card's detail, every button inside, back), Chats (list, open one, back), History (list, open a
+shift, totals agree with Today?), Me (every row, settings, consent/privacy, sign out and sign back
+in once). Check the Android back button on every screen (does it go back or exit unexpectedly?),
+pull-to-refresh on each list, rotate is not needed. Report empty/error states, raw IDs, cut text,
+dead buttons and mismatches between Today, Jobs and History.
+
+## Report format for this sweep
+In `report.md`, group issues by screen. For each issue give: title, severity
+(blocker/major/minor/cosmetic), area (Broken link / Dead button / E2E flow / Layout / Data /
+Feedback), screenshot numbers, steps, actual, expected. At the end list every screen you visited
+and every screen you could NOT reach (and why). `findings.json` as before, one entry per issue.
