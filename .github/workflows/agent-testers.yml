@@ -57,11 +57,11 @@ on:
         description: "Bug to reproduce instead of exploring: an issue (owner/repo#123 or its URL) or the steps as text. Agents follow it: read it first"
         default: ""
       model:
-        description: "Model: sonnet, opus, haiku (cheapest) or a full Claude id. With llm_base_url, the provider's model name (CrewCom: super-vl, see scripts/litellm_config.yaml)"
+        description: "Model: sonnet, opus, haiku (cheapest) or a full Claude id. With llm_base_url, the provider's model name (CrewCom: super-vl, a combo defined on ai.crewcom.app: Super VL, then Nano Omni, then Step 5)"
         default: super-vl
       llm_base_url:
-        description: "CrewCom: LiteLLM proxy started on the runner (scripts/litellm_start.sh) that forwards to NVIDIA Super VL. The NVIDIA key is the LLM_API_KEY secret. Any other Anthropic-compatible API also works."
-        default: "http://localhost:4000"
+        description: "CrewCom: OmniRoute gateway https://ai.crewcom.app (fallback chain across NVIDIA models, see model). The LLM_API_KEY secret is the gateway key. Use http://localhost:4000 only to start the old runner-local LiteLLM proxy (scripts/litellm_start.sh, then LLM_API_KEY must be the NVIDIA key). Any other Anthropic-compatible API also works."
+        default: "https://ai.crewcom.app"
       block_hosts:
         description: Hosts the app must not reach during tests (analytics, ads), space-separated
         default: "app.posthog.com eu.i.posthog.com us.i.posthog.com graph.facebook.com api.mixpanel.com api2.amplitude.com"
