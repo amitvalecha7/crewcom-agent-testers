@@ -80,6 +80,48 @@ class ResultsPipeline(unittest.TestCase):
                              capture_output=True)
         self.assertNotEqual(res.returncode, 0)
 
+    def collect_with_env(self, name, extra_env, clear_token=True):
+        artifacts = self.tmp / f"artifacts-{name}"
+        shutil.copytree(self.runner / "results.enc", artifacts / "results-noah")
+        bin_dir = self.tmp / f"bin-{name}"
+        bin_dir.mkdir(exist_ok=True)
+        (bin_dir / "gh").write_text(FAKE_GH)
+        (bin_dir / "gh").chmod(0o755)
+        home = self.tmp / f"home-{name}"
+        home.mkdir()
+        env = dict(os.environ, PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
+                   FAKE_ARTIFACTS=str(artifacts), SUMMARY_GROUPING="0", HOME=str(home))
+        if clear_token:
+            env.pop("ONEDEV_TOKEN", None)
+            env.pop("ONEDEV_TOKEN_FILE", None)
+            env.pop("ONEDEV_AUTO_FILE", None)
+        env.update(extra_env)
+        out = self.tmp / f"run-{name}"
+        res = subprocess.run(["bash", str(ROOT / "scripts/collect.sh"), "123", str(self.key), str(out)],
+                             cwd=self.tmp, env=env, capture_output=True, text=True)
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertTrue((out / "SUMMARY.md").is_file())
+        return res.stdout + res.stderr
+
+    def test_collect_auto_file_skips_without_operator_token(self):
+        output = self.collect_with_env("no-token", {
+            "ONEDEV_TOKEN_FILE": str(self.tmp / "missing-onedev-token")})
+        self.assertIn("OneDev auto-file skipped", output)
+        self.assertNotIn("Filing collected tester findings in OneDev", output)
+
+    def test_collect_auto_file_can_be_disabled(self):
+        output = self.collect_with_env("disabled", {
+            "ONEDEV_AUTO_FILE": "0", "ONEDEV_TOKEN": "dummy-token"})
+        self.assertNotIn("Filing collected tester findings in OneDev", output)
+
+    def test_collect_auto_file_failure_does_not_break_collection(self):
+        token_file = self.tmp / "operator-token"
+        token_file.write_text("dummy-token\n", encoding="utf-8")
+        output = self.collect_with_env("file-fail", {
+            "ONEDEV_TOKEN_FILE": str(token_file), "ONEDEV_URL": "http://127.0.0.1:1"})
+        self.assertIn("Filing collected tester findings in OneDev", output)
+        self.assertIn("warning: OneDev filing failed", output)
+
 
 if __name__ == "__main__":
     unittest.main()

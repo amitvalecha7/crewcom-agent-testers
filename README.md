@@ -54,6 +54,27 @@ gh workflow run agent-testers.yml -f source_repo=you/app -f app_id=com.you.app \
 
 Or let Claude set it up for you: `/plugin marketplace add pierridotite/mobile-agent-testers`, then `/plugin install mobile-agent-testers@mobile-agent-testers`.
 
+### Operator-side OneDev filing
+
+If an operator token is available locally, `scripts/collect.sh` automatically files
+collected findings into OneDev after writing `SUMMARY.md`. Put the token in a
+root/operator-only file (never in this repo), for example:
+
+```bash
+install -m 600 /dev/null ~/.mobile-agent-testers/onedev-token
+# write the token into that file
+ONEDEV_URL=https://onedev.crewcom.app ONEDEV_PROJECT_ID=2 \
+  bash scripts/collect.sh <run id>
+```
+
+`ONEDEV_TOKEN` (env) or `ONEDEV_TOKEN_FILE` can override the token source;
+`ONEDEV_SLICE=S02` optionally sets the `Slice` field, `ONEDEV_AUTO_FILE=0`
+disables auto-filing, and `ONEDEV_DRY_RUN=1` prints what would be filed. Filed
+findings get `Severity`, `Agent Status=ready-for-fix`, and a hidden dedupe marker;
+the token is never printed or committed. You can also run
+`python3 scripts/file_onedev.py runs/<run id> [--dry-run] [--limit N] [--slice S02]`
+directly.
+
 Every input (builds, briefs, bug reports, cheaper models, build arguments, video) and the supported frameworks: [docs/configuration.md](docs/configuration.md).
 
 <details>
